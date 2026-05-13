@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業點名問答系統 - 雙模切換版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            /* 預設：中文淺色模式 (Light Theme) */
+            --bg-main: #f4f7f9;
+            --bg-card: #ffffff;
+            --text-main: #333333;
+            --text-muted: #868e96;
+            --text-label: #495057;
+            
+            --primary: #3498db; 
+            --secondary: #2ecc71; 
+            --accent: #e67e22; 
+            
+            --border-color: #e9ecef;
+            --input-border: #dee2e6;
+            --input-bg: #ffffff;
+            
+            --cell-bg: #ffffff;
+            --cell-empty: #e9ecef;
+            --cell-border: transparent;
+            --cell-shadow: rgba(0,0,0,0.05);
+            --cell-hover-shadow: rgba(0,0,0,0.1);
+            
+            --edit-bg: #e3f2fd;
+            --edit-text: #1976d2;
+            
+            --btn-bg: #f1f3f5;
+            --btn-hover: #e9ecef;
+            --panel-shadow: rgba(0,0,0,0.05);
+        }
+
+        body.dark-theme {
+            /* 英文深色模式 (Midnight Aurora) */
+            --bg-main: #0F172A;     
+            --bg-card: #1E293B;     
+            --text-main: #F8FAFC;   
+            --text-muted: #94A3B8;  
+            --text-label: #94A3B8;
+            
+            --primary: #6366F1;     
+            --secondary: #14B8A6;   
+            --accent: #F43F5E;      
+            
+            --border-color: #334155; 
+            --input-border: #334155;
+            --input-bg: #0F172A;
+            
+            --cell-bg: #334155;     
+            --cell-empty: #0F172A;  
+            --cell-border: #334155;
+            --cell-shadow: rgba(0,0,0,0.2);
+            --cell-hover-shadow: rgba(99, 102, 241, 0.3);
+            
+            --edit-bg: rgba(99, 102, 241, 0.1);
+            --edit-text: #6366F1;
+            
+            --btn-bg: transparent;
+            --btn-hover: rgba(255,255,255,0.05);
+            --panel-shadow: rgba(0,0,0,0.4);
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Inter', 'Noto Sans TC', sans-serif; 
+            background: var(--bg-main); 
+            padding: 30px 20px; 
+            color: var(--text-main);
+            margin: 0;
+            transition: background 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .main-layout { 
+            display: flex; 
+            gap: 25px; 
+            justify-content: center; 
+            align-items: flex-start; 
+            flex-wrap: wrap; 
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .panel { 
+            background: var(--bg-card); 
+            padding: 24px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px var(--panel-shadow); 
+            width: 350px; 
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .side-title { 
+            color: var(--primary); 
+            font-size: 1.3em; 
+            margin: 0 0 20px 0; 
+            text-align: center; 
+            font-weight: 700; 
+            border-bottom: 2px solid var(--border-color); 
+            padding-bottom: 12px; 
+            letter-spacing: 1px;
+            transition: color 0.3s ease;
+        }
+
+        .mode-toggle { 
+            display: flex; 
+            gap: 6px; 
+            margin-bottom: 20px; 
+            background: var(--bg-main);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .mode-btn { 
+            flex: 1; 
+            padding: 10px 4px; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 0.85em; 
+            font-weight: 600; 
+            background: var(--btn-bg); 
+            transition: all 0.2s ease; 
+            color: var(--text-muted); 
+        }
+
+        .mode-btn:hover { color: var(--text-main); background: var(--btn-hover); }
+        .mode-btn.active { 
+            background: var(--primary); 
+            color: white; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .control-group { 
+            margin-bottom: 20px; 
+            border-bottom: 1px solid var(--border-color); 
+            padding-bottom: 15px; 
+        }
+
+        .control-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        label { 
+            display: block; 
+            font-weight: 700; 
+            margin-bottom: 10px; 
+            font-size: 0.85em; 
+            color: var(--text-label); 
+            text-transform: uppercase;
+        }
+
+        input[type="number"], input[type="text"], select { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1px solid var(--input-border); 
+            border-radius: 8px; 
+            font-size: 0.95em;
+            background: var(--input-bg);
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 教室與講台排版 */
+        .classroom-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .lectern-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .lectern-text {
+            font-weight: 700;
+            font-size: 1.4em;
+            color: var(--text-muted);
+            letter-spacing: 20px;
+            text-indent: 20px;
+            user-select: none;
+        }
+
+        /* 開關樣式 */
+        .theme-switch-wrapper {
+            position: absolute;
+            right: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .theme-label { font-size: 0.75em; font-weight: 700; color: var(--text-muted); }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+        body.dark-theme .slider { background-color: #475569; }
+        body.dark-theme input:checked + .slider { background-color: var(--primary); }
+
+        /* 網格區塊 */
+        .grid-container { 
+            display: inline-grid; 
+            gap: 12px; 
+            background: rgba(127, 127, 127, 0.05); 
+            padding: 25px; 
+            border-radius: 20px; 
+            border: 1px solid var(--border-color);
+            box-shadow: inset 0 2px 15px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+        }
+
+        .cell { 
+            width: 60px; 
+            height: 60px; 
+            background: var(--cell-bg); 
+            border: 1px solid var(--cell-border); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: 700; 
+            cursor: pointer; 
+            border-radius: 12px; 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 2px 5px var(--cell-shadow);
+            font-size: 1.1em;
+            color: var(--text-main);
+        }
+
+        .cell:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 5px 12px var(--cell-hover-shadow); }
+        .cell.edit-mode { background: var(--edit-bg); color: var(--edit-text); border-style: dashed; border-color: var(--primary); }
+        .cell.center { background: var(--accent) !important; border-color: var(--accent); color: white; transform: scale(1.05); z-index: 2; box-shadow: 0 0 15px rgba(230, 126, 34, 0.4); }
+        body.dark-theme .cell.center { box-shadow: 0 0 20px rgba(244, 63, 94, 0.5); }
+        .cell.highlight { background: var(--secondary) !important; border-color: var(--secondary); color: white; transform: scale(1.02); }
+        .cell.empty { background: var(--cell-empty); color: var(--text-muted); box-shadow: none; border-color: transparent; cursor: default; }
+
+        /* 圖形設計器 */
+        .pattern-designer { display: inline-grid; gap: 6px; justify-content: center; margin-top: 10px; }
+        .p-cell { 
+            width: 36px; height: 36px; background: var(--bg-main); border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; 
+            font-size: 13px; font-weight: 700; border: 1px solid var(--border-color);
+            transition: all 0.2s ease; color: var(--text-muted);
+        }
+        .p-cell.v1 { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .p-cell.v2 { background: var(--accent); color: white; border-color: var(--accent); }
+
+        /* 右側資訊狀態面板 */
+        .right-panel { 
+            background: var(--bg-card); 
+            padding: 24px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px var(--panel-shadow); 
+            width: 280px; 
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .info-row { 
+            display: flex; 
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 15px; 
+            border-bottom: 1px solid var(--border-color); 
+            align-items: center;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .info-label { font-weight: 700; color: var(--text-muted); font-size: 0.85em; text-transform: uppercase; }
+        
+        #valSelected { 
+            font-weight: 700; 
+            font-size: 4.5em; 
+            color: var(--accent); 
+            line-height: 1;
+            margin: 10px 0;
+        }
+        
+        #valAround { 
+            color: var(--secondary); 
+            font-size: 1.2em;
+            font-weight: 700;
+            line-height: 1.5;
+            word-break: break-word; 
+        }
+        
+        /* 表單排版輔助 */
+        .mini-input-group { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+        .mini-label { font-size: 0.85em; width: 75px; color: var(--text-main); white-space: nowrap; flex-shrink: 0; font-weight: 600; }
+        .mini-text { font-size: 0.8em; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+        .hint-text { font-size: 0.75em; color: var(--text-muted); margin-top: 6px; display: block; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <div class="panel">
+        <h2 class="side-title lang" data-zh="點名問答介面" data-en="System Settings">點名問答介面</h2>
+        
+        <div class="mode-toggle">
+            <button id="btnSelect" class="mode-btn active lang" onclick="setMode('select')" data-zh="點名模式" data-en="ROLL CALL">點名模式</button>
+            <button id="btnEdit" class="mode-btn lang" onclick="setMode('edit')" data-zh="修改座號" data-en="MANUAL">修改座號</button>
+            <button id="btnRandom" class="mode-btn lang" onclick="setMode('random')" data-zh="隨機排座" data-en="AUTO FILL">隨機排座</button>
+        </div>
+
+        <div class="control-group">
+            <label class="lang" data-zh="教室基本設定" data-en="Infrastructure">教室基本設定</label>
+            <div class="mini-input-group">
+                <span class="mini-label lang" data-zh="教室網格" data-en="Grid Size">教室網格</span>
+                <input type="number" id="inR" value="7" onchange="initSystem()"> 
+                <span class="mini-text lang" data-zh="列 x" data-en="R x">列 x</span>
+                <input type="number" id="inC" value="6" onchange="initSystem()"> 
+                <span class="mini-text lang" data-zh="行" data-en="C">行</span>
+            </div>
+            <div class="mini-input-group">
+                <span class="mini-label lang" data-zh="扣除座號" data-en="Exclusions">扣除座號</span>
+                <input type="text" id="inNone" class="lang-ph" value="3,4" onchange="initSystem()" data-zh="如: 3,4 (不排入且不亮起)" data-en="e.g. 3,4" placeholder="如: 3,4 (不排入且不亮起)">
+            </div>
+        </div>
+
+        <div id="selectEditSettings">
+            <div class="control-group" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <label class="lang" data-zh="空位補位策略" data-en="Recovery Logic">空位補位策略</label>
+                <select id="fillStrategy" onchange="drawGrid(lastActive)">
+                    <option value="none" class="lang" data-zh="關閉補位 (嚴格座標，遇空即缺)" data-en="STRICT (遇空即缺)">關閉補位 (嚴格座標，遇空即缺)</option>
+                    <option value="shape" selected class="lang" data-zh="照圖形補 (沿直線方向尋找下個座位)" data-en="DIRECT (照圖形補/直線搜尋)">照圖形補 (沿直線方向尋找下個座位)</option>
+                    <option value="relative" class="lang" data-zh="相對座標補 (忽略全空行列進行遞補)" data-en="DYNAMIC (相對座標/網格壓縮)">相對座標補 (忽略全空行列進行遞補)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="randomSettings" style="display:none;">
+            <div class="control-group" style="background:var(--bg-main); padding:16px; border-radius:10px; border:1px solid var(--border-color);">
+                <label style="color:var(--primary); font-size:1em; margin-bottom:12px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;" class="lang" data-zh="排座參數控制" data-en="Generator Params">排座參數控制</label>
+                <div class="mini-input-group">
+                    <span class="mini-label lang" data-zh="號碼範圍" data-en="ID Range">號碼範圍</span>
+                    <input type="number" id="randMin" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randMax" value="40">
+                </div>
+                <div class="mini-input-group">
+                    <span class="mini-label lang" data-zh="限定列數" data-en="Row Scope">限定列數</span>
+                    <input type="number" id="randRStart" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randREnd" value="6">
+                </div>
+                <div class="mini-input-group">
+                    <span class="mini-label lang" data-zh="限定行數" data-en="Col Scope">限定行數</span>
+                    <input type="number" id="randCStart" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randCEnd" value="6">
+                </div>
+                <button onclick="generateRandomSeats()" class="mode-btn lang" style="width:100%; margin-top:10px; background:var(--primary); color:white; font-weight:700;" data-zh="執行隨機填入" data-en="EXECUTE AUTO-FILL">執行隨機填入</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="classroom-area">
+        <div class="lectern-header">
+            <div class="lectern-text lang" data-zh="講台" data-en="LECTERN">講台</div>
+            
+            <div class="theme-switch-wrapper">
+                <span class="theme-label">ZH</span>
+                <label class="switch">
+                    <input type="checkbox" id="themeToggle" onchange="switchTheme(this.checked)">
+                    <span class="slider round"></span>
+                </label>
+                <span class="theme-label">EN</span>
+            </div>
+        </div>
+        <div id="grid" class="grid-container"></div>
+    </div>
+
+    <div class="right-panel">
+        <h2 class="side-title lang" style="font-size: 1.1em; margin-bottom: 15px;" data-zh="點名狀態" data-en="Selection Info">點名狀態</h2>
+        <div class="info-row">
+            <div class="info-label lang" data-zh="選中號碼" data-en="SELECTED ID">選中號碼</div>
+            <div id="valSelected">--</div>
+        </div>
+        <div class="info-row" style="border-bottom: none;">
+            <div class="info-label lang" data-zh="周圍站立者" data-en="ADJACENT LIST">周圍站立者</div>
+            <div id="valAround" class="lang-txt" data-default-zh="等待點選..." data-default-en="WAITING...">等待點選...</div>
+        </div>
+
+        <div id="patternSettingsRight" style="display: flex; flex-direction: column; align-items: center; width: 100%; border-top: 1px solid var(--border-color); padding-top: 20px;">
+            <span class="info-label lang" style="margin-bottom: 15px; width: 100%; text-align: center;" data-zh="點名圖形佈局" data-en="Pattern Config">點名圖形佈局</span>
+            <div class="mini-input-group" style="justify-content: center; width: 100%; margin-bottom: 15px;">
+                <input type="number" id="pInR" value="3" onchange="initPatternGrid()" style="width: 60px; text-align: center;"> 
+                <span class="mini-text lang" data-zh="列 x" data-en="R x">列 x</span>
+                <input type="number" id="pInC" value="4" onchange="initPatternGrid()" style="width: 60px; text-align: center;"> 
+                <span class="mini-text lang" data-zh="行" data-en="C">行</span>
+            </div>
+            <div style="width: 100%; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 10px;">
+                <div id="patternGrid" class="pattern-designer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mode = 'select', lastActive = null;
+    let isDarkEn = false; 
+    let config = { r:7, c:6, none:[], pattern:[] };
+    let rawList = [
+        7, 30, 40, 11, 35, 16,
+        37, 33, 19, 17, 36, 1,
+        22, 13, 4, 29, 31, 24,
+        6, 32, 28, 20, 34, 5,
+        18, 15, 21, 2, 10, 26,
+        25, 14, 23, 8, 12, 27,
+        0, 0, 0, 0, 0, 0
+    ];
+    let patternData = [[0,0,1,0],[0,1,1,1],[0,2,0,1]];
+
+    function switchTheme(isChecked) {
+        isDarkEn = isChecked;
+        if (isDarkEn) {
+            document.body.classList.add('dark-theme');
+        } else {
+            document.body.classList.remove('dark-theme');
+        }
+
+        document.querySelectorAll('.lang').forEach(el => {
+            el.innerText = isDarkEn ? el.getAttribute('data-en') : el.getAttribute('data-zh');
+        });
+        document.querySelectorAll('.lang-ph').forEach(el => {
+            el.placeholder = isDarkEn ? el.getAttribute('data-en') : el.getAttribute('data-zh');
+        });
+
+        renderPatternUI();
+        setMode(mode); 
+    }
+
+    function setMode(m) { 
+        mode = m; 
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+        if (m === 'select') document.getElementById('btnSelect').classList.add('active');
+        if (m === 'edit') document.getElementById('btnEdit').classList.add('active');
+        if (m === 'random') document.getElementById('btnRandom').classList.add('active');
+        
+        document.getElementById('selectEditSettings').style.display = (mode === 'random') ? 'none' : 'block';
+        document.getElementById('randomSettings').style.display = (mode === 'random') ? 'block' : 'none';
+        
+        document.getElementById('patternSettingsRight').style.display = (mode === 'random') ? 'none' : 'flex';
+
+        if (mode === 'random') {
+            lastActive = null;
+            document.getElementById('valSelected').innerText = "--";
+            document.getElementById('valAround').innerText = isDarkEn ? "AUTO-MODE" : "請切換回點名模式";
+        }
+        drawGrid(lastActive); 
+    }
+
+    function initPatternGrid() {
+        let pr = parseInt(document.getElementById('pInR').value) || 1;
+        let pc = parseInt(document.getElementById('pInC').value) || 1;
+        if (patternData.length !== pr || patternData[0].length !== pc) {
+            patternData = Array(pr).fill().map(() => Array(pc).fill(0));
+        }
+        renderPatternUI();
+    }
+
+    function renderPatternUI() {
+        const pGrid = document.getElementById('patternGrid');
+        pGrid.style.gridTemplateColumns = `repeat(${patternData[0].length}, 38px)`;
+        pGrid.innerHTML = '';
+        patternData.forEach((row, r) => {
+            row.forEach((val, c) => {
+                const d = document.createElement('div');
+                d.className = `p-cell v${val}`;
+                d.innerText = isDarkEn ? (val === 2 ? 'P' : (val === 1 ? 'S' : '')) : val;
+                d.onclick = () => { 
+                    patternData[r][c] = (patternData[r][c] + 1) % 3; 
+                    renderPatternUI(); drawGrid(lastActive); 
+                };
+                pGrid.appendChild(d);
+            });
+        });
+    }
+
+    function initSystem() {
+        config.r = parseInt(document.getElementById('inR').value) || 1;
+        config.c = parseInt(document.getElementById('inC').value) || 1;
+        config.none = document.getElementById('inNone').value.split(/[,\s]+/).map(n => parseInt(n)).filter(n => !isNaN(n));
+        config.pattern = patternData;
+        while (rawList.length < config.r * config.c) rawList.push(0);
+        drawGrid(lastActive);
+    }
+
+    function generateRandomSeats() {
+        initSystem();
+        let min = parseInt(document.getElementById('randMin').value) || 1;
+        let max = parseInt(document.getElementById('randMax').value) || 40;
+        let rStart = parseInt(document.getElementById('randRStart').value) || 1;
+        let rEnd = parseInt(document.getElementById('randREnd').value) || config.r;
+        let cStart = parseInt(document.getElementById('randCStart').value) || 1;
+        let cEnd = parseInt(document.getElementById('randCEnd').value) || config.c;
+        
+        let pool = [];
+        for (let i = min; i <= max; i++) {
+            if (!config.none.includes(i)) pool.push(i);
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        rawList = Array(config.r * config.c).fill(0);
+        let poolIdx = 0;
+        for (let i = rStart - 1; i < rEnd && i < config.r; i++) {
+            for (let j = cStart - 1; j < cEnd && j < config.c; j++) {
+                if (poolIdx < pool.length) {
+                    rawList[i * config.c + j] = pool[poolIdx++];
+                }
+            }
+        }
+        lastActive = null;
+        document.getElementById('valSelected').innerText = "--";
+        document.getElementById('valAround').innerText = isDarkEn ? "SEATS SHUFFLED" : "已重新排座";
+        drawGrid();
+    }
+
+    function isAbsent(val) { return val === 0 || val === undefined || config.none.includes(val); }
+
+    function handleCellClick(r, c, val) {
+        if (mode === 'edit') {
+            let promptMsg = isDarkEn ? `Update ID (Input 0 for Empty):` : `修改座號 (填 0 代表空位)：`;
+            let input = prompt(promptMsg, val === 0 ? '' : val);
+            if (input !== null) {
+                let n = parseInt(input) || 0;
+                if (n !== 0 && rawList.includes(n) && n !== val) { 
+                    alert(isDarkEn ? `DUPLICATE ID!` : `重複號碼！`); return; 
+                }
+                rawList[r * config.c + c] = n;
+                drawGrid(lastActive);
+            }
+        } else if (mode === 'select') {
+            if (!isAbsent(val)) { lastActive = val; drawGrid(val); }
+        }
+    }
+
+    function getStep(diff) { return diff === 0 ? 0 : (diff > 0 ? 1 : -1); }
+
+    function drawGrid(activeNum = null) {
+        const gridEl = document.getElementById('grid');
+        const fillStrategy = document.getElementById('fillStrategy') ? document.getElementById('fillStrategy').value : 'shape';
+        gridEl.style.gridTemplateColumns = `repeat(${config.c}, 60px)`;
+        gridEl.innerHTML = '';
+        
+        let matrix = [];
+        for(let i=0; i<config.r; i++) matrix.push(rawList.slice(i * config.c, (i + 1) * config.c));
+
+        let validRows = [], validCols = [];
+        for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i].some(v => v !== 0)) validRows.push(i); }
+        for (let j = 0; j < config.c; j++) {
+            let hasPeople = false;
+            for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i][j] !== 0) { hasPeople = true; break; } }
+            if (hasPeople) validCols.push(j);
+        }
+
+        let px = -1, py = -1;
+        config.pattern.forEach((row, i) => { row.forEach((v, j) => { if(v === 2) { px = j; py = i; } }); });
+
+        let cx = -1, cy = -1;
+        if (activeNum !== null) {
+            for(let i=0; i<config.r; i++) {
+                let j = (matrix[i] || []).indexOf(activeNum);
+                if(j !== -1) { cx = j; cy = i; break; }
+            }
+        }
+
+        let highlights = new Set();
+        let standUpList = [];
+
+        if (cx !== -1 && px !== -1 && mode !== 'random') {
+            config.pattern.forEach((pRow, pi) => {
+                pRow.forEach((pV, pj) => {
+                    if (pV === 1) {
+                        let dy = pi - py, dx = pj - px;
+
+                        if (fillStrategy === 'none') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); }
+
+                        } else if (fillStrategy === 'shape') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            let sy = getStep(dy), sx = getStep(dx);
+                            let count = 0, limit = Math.max(config.r, config.c) * 2;
+                            
+                            while (count < limit) {
+                                if (!isAbsent(matrix[ty][tx])) {
+                                    highlights.add(`${ty}-${tx}`);
+                                    standUpList.push(matrix[ty][tx]);
+                                    break;
+                                }
+                                if (sy === 0 && sx === 0) break; 
+                                if (sx !== 0) tx = (((tx + sx) % config.c) + config.c) % config.c;
+                                else if (sy !== 0) ty = (((ty + sy) % config.r) + config.r) % config.r;
+                                else break;
+                                count++;
+                            }
+
+                        } else if (fillStrategy === 'relative') {
+                            if (validRows.length > 0 && validCols.length > 0) {
+                                let currR_idx = validRows.indexOf(cy) === -1 ? 0 : validRows.indexOf(cy);
+                                let currC_idx = validCols.indexOf(cx) === -1 ? 0 : validCols.indexOf(cx);
+                                let targetR_idx = (((currR_idx + dy) % validRows.length) + validRows.length) % validRows.length;
+                                let targetC_idx = (((currC_idx + dx) % validCols.length) + validCols.length) % validCols.length;
+                                let ty = validRows[targetR_idx], tx = validCols[targetC_idx];
+                                let sy = getStep(dy), sx = getStep(dx);
+                                let count = 0, limit = validRows.length * validCols.length;
+                                while (count < limit) {
+                                    if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); break; }
+                                    targetR_idx = (((targetR_idx + sy) % validRows.length) + validRows.length) % validRows.length;
+                                    targetC_idx = (((targetC_idx + sx) % validCols.length) + validCols.length) % validCols.length;
+                                    ty = validRows[targetR_idx]; tx = validCols[targetC_idx];
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        for (let i = 0; i < config.r; i++) {
+            for (let j = 0; j < config.c; j++) {
+                const val = matrix[i] ? matrix[i][j] : 0;
+                const cell = document.createElement('div');
+                cell.className = `cell ${mode==='edit'?'edit-mode':''}`;
+                cell.innerText = (val === 0) ? "" : val;
+                if (isAbsent(val)) cell.classList.add('empty');
+                if (activeNum && !isAbsent(val) && mode !== 'random') {
+                    if (val === activeNum) cell.classList.add('center');
+                    else if (highlights.has(`${i}-${j}`)) cell.classList.add('highlight');
+                }
+                cell.onclick = () => handleCellClick(i, j, val);
+                gridEl.appendChild(cell);
+            }
+        }
+        
+        if (mode === 'select') {
+            document.getElementById('valSelected').innerText = activeNum ? activeNum : "--";
+            let defaultWait = isDarkEn ? "WAITING..." : "等待點選...";
+            let defaultNone = isDarkEn ? "NONE" : "無人";
+            document.getElementById('valAround').innerText = standUpList.length ? standUpList.sort((a,b)=>a-b).join(', ') : (activeNum ? defaultNone : defaultWait);
+        }
+    }
+
+    initSystem();
+    initPatternGrid(); 
+</script>
+</body>
+</html>
