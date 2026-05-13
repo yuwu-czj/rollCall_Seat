@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roll Call System - Midnight Aurora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 深夜極光配色 (Dark Mode Palette) */
+            --bg-main: #0F172A;     /* 深灰藍 (主要背景) */
+            --bg-card: #1E293B;     /* 較淺的灰藍 (卡片背景) */
+            --text-main: #F8FAFC;   /* 亮白 (主要文字) */
+            --text-muted: #94A3B8;  /* 灰白 (次要文字) */
+            
+            --primary: #6366F1;     /* 星空靛藍 (主按鈕/標題) */
+            --secondary: #14B8A6;   /* 極光藍綠 (周圍亮起) */
+            --accent: #F43F5E;      /* 霓虹玫瑰 (選中點) */
+            
+            --border-tech: #334155; /* 邊線顏色 */
+            --cell-bg: #334155;     /* 正常座位背景 */
+            --cell-empty: #0F172A;  /* 空座位背景 */
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        /* 三欄式排版架構 */
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 專業面板通用樣式 */
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-tech);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            padding: 24px;
+            flex-shrink: 0;
+        }
+
+        .side-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 0 0 20px 0;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-tech);
+            text-align: center;
+        }
+
+        /* 模式切換器 */
+        .mode-toggle {
+            display: flex;
+            gap: 4px; 
+            background: var(--bg-main);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-tech);
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px 4px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            background: transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-muted);
+        }
+
+        .mode-btn:hover { color: var(--text-main); }
+        
+        .mode-btn.active {
+            background: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        /* 控制群組 */
+        .control-group { margin-bottom: 20px; }
+
+        label {
+            display: block;
+            font-size: 0.75em;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-tech);
+            border-radius: 6px;
+            font-size: 0.9em;
+            background: var(--bg-main);
+            color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        /* 中間教室區塊 */
+        .classroom-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .lectern-text {
+            font-weight: 700;
+            font-size: 1.4em;
+            color: var(--border-tech);
+            letter-spacing: 25px;
+            margin-bottom: 20px;
+            text-indent: 25px;
+            user-select: none;
+        }
+
+        .grid-container {
+            display: inline-grid;
+            gap: 15px;
+            background: rgba(30, 41, 59, 0.6);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid var(--border-tech);
+            box-shadow: inset 0 2px 20px rgba(0,0,0,0.2);
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            background: var(--cell-bg);
+            border: 1px solid var(--border-tech);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-main);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .cell:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .cell.center {
+            background: var(--accent) !important;
+            border-color: var(--accent);
+            color: #FFFFFF;
+            transform: scale(1.1);
+            z-index: 5;
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.5);
+        }
+
+        .cell.highlight {
+            background: var(--secondary) !important;
+            border-color: var(--secondary);
+            color: #FFFFFF;
+            box-shadow: 0 0 15px rgba(20, 184, 166, 0.3);
+        }
+
+        .cell.empty {
+            background: var(--cell-empty);
+            color: #1E293B;
+            border-color: transparent;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        .cell.edit-mode {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--primary);
+            color: var(--primary);
+        }
+
+        /* 右側狀態區塊 */
+        .right-panel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .status-box {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-tech);
+        }
+
+        .status-label {
+            font-size: 0.75em;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        #valSelected {
+            font-size: 4.5em;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+            font-family: 'Inter', sans-serif;
+            margin: 10px 0;
+            text-shadow: 0 0 20px rgba(244, 63, 94, 0.3);
+        }
+
+        #valAround {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--secondary);
+            min-height: 1.5em;
+        }
+
+        /* 圖形設計器樣式 */
+        .pattern-designer {
+            display: grid;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .p-cell {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-tech);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+
+        .p-cell.v1 { background: var(--secondary); color: #FFF; border-color: var(--secondary); }
+        .p-cell.v2 { background: var(--accent); color: #FFF; border-color: var(--accent); }
+
+        /* 輔助文字樣式 */
+        .mini-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .mini-label { font-size: 0.8em; width: 70px; color: var(--text-main); flex-shrink: 0; }
+        .mini-unit { font-size: 0.8em; color: var(--text-muted); flex-shrink: 0; }
+
+        /* 隨機排座區塊 */
+        .random-card {
+            background: var(--bg-main);
+            border-radius: 10px;
+            padding: 16px;
+            border: 1px solid var(--border-tech);
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <div class="panel-card" style="width: 350px;">
+        <h2 class="side-title">System Settings</h2>
+        
+        <div class="mode-toggle">
+            <button id="btnSelect" class="mode-btn active" onclick="setMode('select')">ROLL CALL</button>
+            <button id="btnEdit" class="mode-btn" onclick="setMode('edit')">MANUAL</button>
+            <button id="btnRandom" class="mode-btn" onclick="setMode('random')">AUTO FILL</button>
+        </div>
+
+        <div class="control-group">
+            <label>Infrastructure</label>
+            <div class="mini-group">
+                <span class="mini-label">Grid Size</span>
+                <input type="number" id="inR" value="7" onchange="initSystem()"> <span class="mini-unit">R x</span>
+                <input type="number" id="inC" value="6" onchange="initSystem()"> <span class="mini-unit">C</span>
+            </div>
+            <div class="mini-group">
+                <span class="mini-label">Exclusions</span>
+                <input type="text" id="inNone" value="3,4" onchange="initSystem()" placeholder="e.g. 3,4">
+            </div>
+        </div>
+
+        <div id="selectEditSettings">
+            <div class="control-group" style="margin-bottom: 0;">
+                <label>Recovery Logic</label>
+                <select id="fillStrategy" onchange="drawGrid(lastActive)">
+                    <option value="none">STRICT (遇空即缺)</option>
+                    <option value="shape" selected>DIRECT (照圖形補/直線搜尋)</option>
+                    <option value="relative">DYNAMIC (相對座標/網格壓縮)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="randomSettings" style="display:none;">
+            <div class="random-card">
+                <label style="color: var(--primary); border-bottom: 1px solid var(--border-tech); padding-bottom: 4px; margin-bottom: 12px;">Generator Params</label>
+                <div class="mini-group">
+                    <span class="mini-label">ID Range</span>
+                    <input type="number" id="randMin" value="1"> <span class="mini-unit">~</span>
+                    <input type="number" id="randMax" value="40">
+                </div>
+                <div class="mini-group">
+                    <span class="mini-label">Row Scope</span>
+                    <input type="number" id="randRStart" value="1"> <span class="mini-unit">~</span>
+                    <input type="number" id="randREnd" value="6">
+                </div>
+                <div class="mini-group">
+                    <span class="mini-label">Col Scope</span>
+                    <input type="number" id="randCStart" value="1"> <span class="mini-unit">~</span>
+                    <input type="number" id="randCEnd" value="6">
+                </div>
+                <button onclick="generateRandomSeats()" class="mode-btn" style="width:100%; margin-top:10px; background:var(--primary); color:white;">EXECUTE AUTO-FILL</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="classroom-area">
+        <div class="lectern-text">LECTERN</div>
+        <div id="grid" class="grid-container"></div>
+    </div>
+
+    <div class="panel-card right-panel">
+        <h2 class="side-title">Selection Info</h2>
+        
+        <div class="status-box">
+            <div class="status-label">SELECTED ID</div>
+            <div id="valSelected">--</div>
+        </div>
+        
+        <div class="status-box" style="border-bottom: 1px solid var(--border-tech);">
+            <div class="status-label">ADJACENT LIST</div>
+            <div id="valAround">WAITING...</div>
+        </div>
+
+        <div id="patternSettingsRight" style="display: flex; flex-direction: column;">
+            <label style="color: var(--text-muted); font-size: 0.8em; text-align: center; margin-bottom: 12px;">Pattern Configuration</label>
+            <div class="mini-group" style="justify-content: center;">
+                <input type="number" id="pInR" value="3" onchange="initPatternGrid()" style="width: 50px; text-align: center;"> 
+                <span class="mini-unit">R x</span>
+                <input type="number" id="pInC" value="4" onchange="initPatternGrid()" style="width: 50px; text-align: center;"> 
+                <span class="mini-unit">C</span>
+            </div>
+            <div id="patternGrid" class="pattern-designer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mode = 'select', lastActive = null;
+    let config = { r:7, c:6, none:[], pattern:[] };
+    let rawList = [
+        7, 30, 40, 11, 35, 16,
+        37, 33, 19, 17, 36, 1,
+        22, 13, 4, 29, 31, 24,
+        6, 32, 28, 20, 34, 5,
+        18, 15, 21, 2, 10, 26,
+        25, 14, 23, 8, 12, 27,
+        0, 0, 0, 0, 0, 0
+    ];
+    let patternData = [[0,0,1,0],[0,1,1,1],[0,2,0,1]];
+
+    function setMode(m) { 
+        mode = m; 
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+        if (m === 'select') document.getElementById('btnSelect').classList.add('active');
+        if (m === 'edit') document.getElementById('btnEdit').classList.add('active');
+        if (m === 'random') document.getElementById('btnRandom').classList.add('active');
+        
+        document.getElementById('selectEditSettings').style.display = (mode === 'random') ? 'none' : 'block';
+        document.getElementById('randomSettings').style.display = (mode === 'random') ? 'block' : 'none';
+        document.getElementById('patternSettingsRight').style.display = (mode === 'random') ? 'none' : 'flex';
+
+        if (mode === 'random') {
+            lastActive = null;
+            document.getElementById('valSelected').innerText = "--";
+            document.getElementById('valAround').innerText = "AUTO-MODE";
+        }
+        drawGrid(lastActive); 
+    }
+
+    function initPatternGrid() {
+        let pr = parseInt(document.getElementById('pInR').value) || 1;
+        let pc = parseInt(document.getElementById('pInC').value) || 1;
+        if (patternData.length !== pr || patternData[0].length !== pc) {
+            patternData = Array(pr).fill().map(() => Array(pc).fill(0));
+        }
+        renderPatternUI();
+    }
+
+    function renderPatternUI() {
+        const pGrid = document.getElementById('patternGrid');
+        pGrid.style.gridTemplateColumns = `repeat(${patternData[0].length}, 36px)`;
+        pGrid.innerHTML = '';
+        patternData.forEach((row, r) => {
+            row.forEach((val, c) => {
+                const d = document.createElement('div');
+                d.className = `p-cell v${val}`;
+                d.innerText = val === 2 ? 'P' : (val === 1 ? 'S' : '');
+                d.onclick = () => { 
+                    patternData[r][c] = (patternData[r][c] + 1) % 3; 
+                    renderPatternUI(); drawGrid(lastActive); 
+                };
+                pGrid.appendChild(d);
+            });
+        });
+    }
+
+    function initSystem() {
+        config.r = parseInt(document.getElementById('inR').value) || 1;
+        config.c = parseInt(document.getElementById('inC').value) || 1;
+        config.none = document.getElementById('inNone').value.split(/[,\s]+/).map(n => parseInt(n)).filter(n => !isNaN(n));
+        config.pattern = patternData;
+        while (rawList.length < config.r * config.c) rawList.push(0);
+        drawGrid(lastActive);
+    }
+
+    function generateRandomSeats() {
+        initSystem();
+        let min = parseInt(document.getElementById('randMin').value) || 1;
+        let max = parseInt(document.getElementById('randMax').value) || 40;
+        let rStart = parseInt(document.getElementById('randRStart').value) || 1;
+        let rEnd = parseInt(document.getElementById('randREnd').value) || config.r;
+        let cStart = parseInt(document.getElementById('randCStart').value) || 1;
+        let cEnd = parseInt(document.getElementById('randCEnd').value) || config.c;
+        
+        let pool = [];
+        for (let i = min; i <= max; i++) {
+            if (!config.none.includes(i)) pool.push(i);
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        rawList = Array(config.r * config.c).fill(0);
+        let poolIdx = 0;
+        for (let i = rStart - 1; i < rEnd && i < config.r; i++) {
+            for (let j = cStart - 1; j < cEnd && j < config.c; j++) {
+                if (poolIdx < pool.length) {
+                    rawList[i * config.c + j] = pool[poolIdx++];
+                }
+            }
+        }
+        lastActive = null;
+        document.getElementById('valSelected').innerText = "--";
+        drawGrid();
+    }
+
+    function isAbsent(val) { return val === 0 || val === undefined || config.none.includes(val); }
+
+    function handleCellClick(r, c, val) {
+        if (mode === 'edit') {
+            let input = prompt(`Update ID (Input 0 for Empty):`, val === 0 ? '' : val);
+            if (input !== null) {
+                let n = parseInt(input) || 0;
+                if (n !== 0 && rawList.includes(n) && n !== val) { alert(`DUPLICATE ID!`); return; }
+                rawList[r * config.c + c] = n;
+                drawGrid(lastActive);
+            }
+        } else if (mode === 'select') {
+            if (!isAbsent(val)) { lastActive = val; drawGrid(val); }
+        }
+    }
+
+    function getStep(diff) { return diff === 0 ? 0 : (diff > 0 ? 1 : -1); }
+
+    function drawGrid(activeNum = null) {
+        const gridEl = document.getElementById('grid');
+        const fillStrategy = document.getElementById('fillStrategy') ? document.getElementById('fillStrategy').value : 'shape';
+        gridEl.style.gridTemplateColumns = `repeat(${config.c}, 60px)`;
+        gridEl.innerHTML = '';
+        
+        let matrix = [];
+        for(let i=0; i<config.r; i++) matrix.push(rawList.slice(i * config.c, (i + 1) * config.c));
+
+        let validRows = [], validCols = [];
+        for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i].some(v => v !== 0)) validRows.push(i); }
+        for (let j = 0; j < config.c; j++) {
+            let hasPeople = false;
+            for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i][j] !== 0) { hasPeople = true; break; } }
+            if (hasPeople) validCols.push(j);
+        }
+
+        let px = -1, py = -1;
+        config.pattern.forEach((row, i) => { row.forEach((v, j) => { if(v === 2) { px = j; py = i; } }); });
+
+        let cx = -1, cy = -1;
+        if (activeNum !== null) {
+            for(let i=0; i<config.r; i++) {
+                let j = (matrix[i] || []).indexOf(activeNum);
+                if(j !== -1) { cx = j; cy = i; break; }
+            }
+        }
+
+        let highlights = new Set();
+        let standUpList = [];
+
+        if (cx !== -1 && px !== -1 && mode !== 'random') {
+            config.pattern.forEach((pRow, pi) => {
+                pRow.forEach((pV, pj) => {
+                    if (pV === 1) {
+                        let dy = pi - py, dx = pj - px;
+
+                        if (fillStrategy === 'none') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); }
+
+                        } else if (fillStrategy === 'shape') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            let sy = getStep(dy), sx = getStep(dx);
+                            let count = 0, limit = Math.max(config.r, config.c) * 2;
+                            
+                            while (count < limit) {
+                                if (!isAbsent(matrix[ty][tx])) {
+                                    highlights.add(`${ty}-${tx}`);
+                                    standUpList.push(matrix[ty][tx]);
+                                    break;
+                                }
+                                if (sy === 0 && sx === 0) break; 
+                                if (sx !== 0) tx = (((tx + sx) % config.c) + config.c) % config.c;
+                                else if (sy !== 0) ty = (((ty + sy) % config.r) + config.r) % config.r;
+                                else break;
+                                count++;
+                            }
+
+                        } else if (fillStrategy === 'relative') {
+                            if (validRows.length > 0 && validCols.length > 0) {
+                                let currR_idx = validRows.indexOf(cy) === -1 ? 0 : validRows.indexOf(cy);
+                                let currC_idx = validCols.indexOf(cx) === -1 ? 0 : validCols.indexOf(cx);
+                                let targetR_idx = (((currR_idx + dy) % validRows.length) + validRows.length) % validRows.length;
+                                let targetC_idx = (((currC_idx + dx) % validCols.length) + validCols.length) % validCols.length;
+                                let ty = validRows[targetR_idx], tx = validCols[targetC_idx];
+                                let sy = getStep(dy), sx = getStep(dx);
+                                let count = 0, limit = validRows.length * validCols.length;
+                                while (count < limit) {
+                                    if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); break; }
+                                    targetR_idx = (((targetR_idx + sy) % validRows.length) + validRows.length) % validRows.length;
+                                    targetC_idx = (((targetC_idx + sx) % validCols.length) + validCols.length) % validCols.length;
+                                    ty = validRows[targetR_idx]; tx = validCols[targetC_idx];
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        for (let i = 0; i < config.r; i++) {
+            for (let j = 0; j < config.c; j++) {
+                const val = matrix[i] ? matrix[i][j] : 0;
+                const cell = document.createElement('div');
+                cell.className = `cell ${mode==='edit'?'edit-mode':''}`;
+                cell.innerText = (val === 0) ? "" : val;
+                if (isAbsent(val)) cell.classList.add('empty');
+                if (activeNum && !isAbsent(val) && mode !== 'random') {
+                    if (val === activeNum) cell.classList.add('center');
+                    else if (highlights.has(`${i}-${j}`)) cell.classList.add('highlight');
+                }
+                cell.onclick = () => handleCellClick(i, j, val);
+                gridEl.appendChild(cell);
+            }
+        }
+        
+        if (mode === 'select') {
+            document.getElementById('valSelected').innerText = activeNum ? activeNum : "--";
+            document.getElementById('valAround').innerText = standUpList.length ? standUpList.sort((a,b)=>a-b).join(', ') : (activeNum ? "NONE" : "WAITING...");
+        }
+    }
+
+    initSystem();
+    initPatternGrid(); 
+</script>
+</body>
+</html>

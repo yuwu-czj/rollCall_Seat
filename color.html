@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業點名問答系統 - 三欄式排版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #3498db; 
+            --secondary: #2ecc71; 
+            --accent: #e67e22; 
+            --edit-bg: #e3f2fd; 
+            --bg: #f4f7f9;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background: var(--bg); 
+            padding: 20px; 
+            color: #333;
+            margin: 0;
+        }
+
+        /* 三欄式排版核心 */
+        .main-layout { 
+            display: flex; 
+            gap: 25px; 
+            justify-content: center; 
+            align-items: flex-start; 
+            flex-wrap: wrap; 
+        }
+        
+        /* 左側控制面板樣式 */
+        .panel { 
+            background: white; 
+            padding: 24px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
+            width: 350px; 
+            flex-shrink: 0;
+        }
+
+        .side-title { 
+            color: var(--primary); 
+            font-size: 1.5em; 
+            margin: 0 0 20px 0; 
+            text-align: center; 
+            font-weight: 700; 
+            border-bottom: 2px solid #f0f0f0; 
+            padding-bottom: 12px; 
+        }
+
+        /* 頂部切換按鈕 */
+        .mode-toggle { 
+            display: flex; 
+            gap: 8px; 
+            margin-bottom: 20px; 
+        }
+
+        .mode-btn { 
+            flex: 1; 
+            padding: 12px 5px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 0.95em; 
+            font-weight: 500; 
+            background: #f1f3f5; 
+            transition: all 0.2s ease; 
+            color: #495057; 
+        }
+
+        .mode-btn:hover { background: #e9ecef; }
+        .mode-btn.active { 
+            background: var(--primary); 
+            color: white; 
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+
+        .control-group { 
+            margin-bottom: 20px; 
+            border-bottom: 1px solid #f8f9fa; 
+            padding-bottom: 15px; 
+        }
+
+        .control-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+        label { 
+            display: block; 
+            font-weight: 700; 
+            margin-bottom: 10px; 
+            font-size: 0.9em; 
+            color: #495057; 
+        }
+
+        input[type="number"], input[type="text"], select { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1px solid #dee2e6; 
+            border-radius: 8px; 
+            font-size: 0.95em;
+        }
+
+        /* 中間教室顯示區域 */
+        .classroom-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 純文字講台樣式 */
+        .lectern-text {
+            font-weight: 700;
+            font-size: 1.2em;
+            color: #7f8c8d;
+            letter-spacing: 15px;
+            margin-bottom: 5px;
+            text-align: center;
+            user-select: none;
+            text-indent: 15px;
+        }
+
+        .grid-container { 
+            display: inline-grid; 
+            gap: 12px; 
+            background: #f8f9fa; 
+            padding: 25px; 
+            border-radius: 20px; 
+            border: 1px solid #e9ecef;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .cell { 
+            width: 65px; 
+            height: 65px; 
+            background: white; 
+            border: 2px solid transparent; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: 700; 
+            cursor: pointer; 
+            border-radius: 12px; 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-size: 1.1em;
+        }
+
+        .cell:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(0,0,0,0.1); }
+        .cell.edit-mode { background: var(--edit-bg); color: #1976d2; border-style: dashed; border-color: var(--primary); }
+        .cell.center { background: var(--accent) !important; color: white; transform: scale(1.05); z-index: 2; }
+        .cell.highlight { background: var(--secondary) !important; color: white; transform: scale(1.02); }
+        .cell.empty { background: #e9ecef; color: #adb5bd; box-shadow: none; cursor: default; }
+
+        /* 圖形設計器 */
+        .pattern-designer { display: grid; gap: 6px; background: #f1f3f5; padding: 12px; border-radius: 12px; margin-top: 10px; }
+        .p-cell { 
+            width: 38px; height: 38px; background: white; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; 
+            font-size: 13px; font-weight: 700; border: 1px solid #dee2e6;
+        }
+        .p-cell.v1 { background: var(--secondary); color: white; }
+        .p-cell.v2 { background: var(--accent); color: white; }
+
+        /* 右側資訊狀態面板 */
+        .right-panel { 
+            background: white; 
+            padding: 24px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
+            width: 260px; 
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-row { 
+            display: flex; 
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 15px; 
+            border-bottom: 1px solid #f1f3f5; 
+            align-items: center;
+            text-align: center;
+        }
+        .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+        
+        .info-label { font-weight: 700; color: #868e96; font-size: 0.95em; }
+        
+        /* 號碼特別放大 */
+        #valSelected { 
+            font-weight: 700; 
+            font-size: 4em; 
+            color: var(--accent); 
+            line-height: 1;
+            margin: 10px 0;
+        }
+        
+        #valAround { 
+            color: var(--secondary); 
+            font-size: 1.3em;
+            font-weight: 700;
+            line-height: 1.5;
+            word-break: break-word; /* 避免號碼太多超出邊界 */
+        }
+        
+        /* 表單排版輔助 */
+        .mini-input-group { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; }
+        .mini-label { font-size: 0.85em; width: 75px; color: #495057; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+        .mini-text { font-size: 0.85em; color: #adb5bd; white-space: nowrap; flex-shrink: 0; }
+        .hint-text { font-size: 0.78em; color: #adb5bd; margin-top: 6px; display: block; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <div class="panel">
+        <h2 class="side-title">點名問答介面</h2>
+        
+        <div class="mode-toggle">
+            <button id="btnSelect" class="mode-btn active" onclick="setMode('select')">點名模式</button>
+            <button id="btnEdit" class="mode-btn" onclick="setMode('edit')">修改座號</button>
+            <button id="btnRandom" class="mode-btn" onclick="setMode('random')">隨機排座</button>
+        </div>
+
+        <div class="control-group">
+            <label>教室基本設定</label>
+            <div class="mini-input-group">
+                <span class="mini-label">教室網格</span>
+                <input type="number" id="inR" value="7" onchange="initSystem()"> <span class="mini-text">列 x</span>
+                <input type="number" id="inC" value="6" onchange="initSystem()"> <span class="mini-text">行</span>
+            </div>
+            <div class="mini-input-group">
+                <span class="mini-label">扣除座號</span>
+                <input type="text" id="inNone" value="3,4" onchange="initSystem()" placeholder="如: 3,4 (不排入且不亮起)">
+            </div>
+        </div>
+
+        <div id="selectEditSettings">
+            <div class="control-group" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <label>空位補位策略</label>
+                <select id="fillStrategy" onchange="drawGrid(lastActive)">
+                    <option value="none">關閉補位 (嚴格座標，遇空即缺)</option>
+                    <option value="shape" selected>照圖形補 (沿直線方向尋找下個座位)</option>
+                    <option value="relative">相對座標補 (忽略全空行列進行遞補)</option>
+                </select>
+                <span class="hint-text">*「照圖形補」將確保同一圖形點位於相同列/行。</span>
+            </div>
+        </div>
+
+        <div id="randomSettings" style="display:none;">
+            <div class="control-group" style="background:#f8f9fa; padding:18px; border-radius:12px; border:1px solid #e9ecef;">
+                <label style="color:var(--primary); font-size:1em; margin-bottom:12px;">排座參數控制</label>
+                <div class="mini-input-group">
+                    <span class="mini-label">號碼範圍</span>
+                    <input type="number" id="randMin" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randMax" value="40">
+                </div>
+                <div class="mini-input-group">
+                    <span class="mini-label">限定列數</span>
+                    <input type="number" id="randRStart" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randREnd" value="6">
+                </div>
+                <div class="mini-input-group">
+                    <span class="mini-label">限定行數</span>
+                    <input type="number" id="randCStart" value="1"> <span class="mini-text">~</span>
+                    <input type="number" id="randCEnd" value="6">
+                </div>
+                <button onclick="generateRandomSeats()" class="mode-btn" style="width:100%; margin-top:10px; background:var(--accent); color:white; font-weight:700;">執行隨機填入</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="classroom-area">
+        <div class="lectern-text">講台</div>
+        <div id="grid" class="grid-container"></div>
+    </div>
+
+    <div class="right-panel">
+        <h2 class="side-title" style="font-size: 1.2em; margin-bottom: 5px;">點名狀態</h2>
+        <div class="info-row">
+            <div class="info-label">選中號碼</div>
+            <div id="valSelected">--</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">周圍站立者</div>
+            <div id="valAround">等待點選...</div>
+        </div>
+
+        <div class="control-group" id="patternSettingsRight" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0; padding-top: 10px;">
+            <label style="text-align: center; border-bottom: 1px solid #f1f3f5; padding-bottom: 10px;">點名圖形佈局</label>
+            <div class="mini-input-group" style="justify-content: center; margin-top: 10px;">
+                <span class="mini-label" style="width: auto;">大小</span>
+                <input type="number" id="pInR" value="3" onchange="initPatternGrid()" style="width: 50px;"> <span class="mini-text">列 x</span>
+                <input type="number" id="pInC" value="4" onchange="initPatternGrid()" style="width: 50px;"> <span class="mini-text">行</span>
+            </div>
+            <div id="patternGrid" class="pattern-designer" style="justify-content: center;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mode = 'select', lastActive = null;
+    let config = { r:7, c:6, none:[], pattern:[] };
+    let rawList = [
+        7, 30, 40, 11, 35, 16,
+        37, 33, 19, 17, 36, 1,
+        22, 13, 4, 29, 31, 24,
+        6, 32, 28, 20, 34, 5,
+        18, 15, 21, 2, 10, 26,
+        25, 14, 23, 8, 12, 27,
+        0, 0, 0, 0, 0, 0
+    ];
+    let patternData = [[0,0,1,0],[0,1,1,1],[0,2,0,1]];
+
+    function setMode(m) { 
+        mode = m; 
+        document.getElementById('btnSelect').classList.toggle('active', mode==='select'); 
+        document.getElementById('btnEdit').classList.toggle('active', mode==='edit'); 
+        document.getElementById('btnRandom').classList.toggle('active', mode==='random'); 
+        
+        document.getElementById('selectEditSettings').style.display = (mode === 'random') ? 'none' : 'block';
+        document.getElementById('randomSettings').style.display = (mode === 'random') ? 'block' : 'none';
+        
+        document.getElementById('patternSettingsRight').style.display = (mode === 'random') ? 'none' : 'block';
+
+        if (mode === 'random') {
+            lastActive = null;
+            document.getElementById('valSelected').innerText = "--";
+            document.getElementById('valAround').innerText = "請切換回點名模式";
+        }
+        drawGrid(lastActive); 
+    }
+
+    function initPatternGrid() {
+        let pr = parseInt(document.getElementById('pInR').value) || 1;
+        let pc = parseInt(document.getElementById('pInC').value) || 1;
+        if (patternData.length !== pr || patternData[0].length !== pc) {
+            patternData = Array(pr).fill().map(() => Array(pc).fill(0));
+        }
+        renderPatternUI();
+    }
+
+    function renderPatternUI() {
+        const pGrid = document.getElementById('patternGrid');
+        pGrid.style.gridTemplateColumns = `repeat(${patternData[0].length}, 38px)`;
+        pGrid.innerHTML = '';
+        patternData.forEach((row, r) => {
+            row.forEach((val, c) => {
+                const d = document.createElement('div');
+                d.className = `p-cell v${val}`;
+                d.innerText = val;
+                d.onclick = () => { 
+                    patternData[r][c] = (patternData[r][c] + 1) % 3; 
+                    renderPatternUI(); drawGrid(lastActive); 
+                };
+                pGrid.appendChild(d);
+            });
+        });
+    }
+
+    function initSystem() {
+        config.r = parseInt(document.getElementById('inR').value) || 1;
+        config.c = parseInt(document.getElementById('inC').value) || 1;
+        config.none = document.getElementById('inNone').value.split(/[,\s]+/).map(n => parseInt(n)).filter(n => !isNaN(n));
+        config.pattern = patternData;
+        while (rawList.length < config.r * config.c) rawList.push(0);
+        drawGrid(lastActive);
+    }
+
+    function generateRandomSeats() {
+        initSystem();
+        let min = parseInt(document.getElementById('randMin').value) || 1;
+        let max = parseInt(document.getElementById('randMax').value) || 40;
+        let rStart = parseInt(document.getElementById('randRStart').value) || 1;
+        let rEnd = parseInt(document.getElementById('randREnd').value) || config.r;
+        let cStart = parseInt(document.getElementById('randCStart').value) || 1;
+        let cEnd = parseInt(document.getElementById('randCEnd').value) || config.c;
+        
+        let pool = [];
+        for (let i = min; i <= max; i++) {
+            if (!config.none.includes(i)) pool.push(i);
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        rawList = Array(config.r * config.c).fill(0);
+        let poolIdx = 0;
+        for (let i = rStart - 1; i < rEnd && i < config.r; i++) {
+            for (let j = cStart - 1; j < cEnd && j < config.c; j++) {
+                if (poolIdx < pool.length) {
+                    rawList[i * config.c + j] = pool[poolIdx++];
+                }
+            }
+        }
+        lastActive = null;
+        document.getElementById('valSelected').innerText = "--";
+        document.getElementById('valAround').innerText = "已重新排座";
+        drawGrid();
+    }
+
+    function isAbsent(val) { return val === 0 || val === undefined || config.none.includes(val); }
+
+    function handleCellClick(r, c, val) {
+        if (mode === 'edit') {
+            let input = prompt(`修改座號 (填 0 代表空位)：`, val === 0 ? '' : val);
+            if (input !== null) {
+                let n = parseInt(input) || 0;
+                if (n !== 0 && rawList.includes(n) && n !== val) { alert(`重複號碼！`); return; }
+                rawList[r * config.c + c] = n;
+                drawGrid(lastActive);
+            }
+        } else if (mode === 'select') {
+            if (!isAbsent(val)) { lastActive = val; drawGrid(val); }
+        }
+    }
+
+    function getStep(diff) { return diff === 0 ? 0 : (diff > 0 ? 1 : -1); }
+
+    function drawGrid(activeNum = null) {
+        const gridEl = document.getElementById('grid');
+        const fillStrategy = document.getElementById('fillStrategy') ? document.getElementById('fillStrategy').value : 'shape';
+        gridEl.style.gridTemplateColumns = `repeat(${config.c}, 65px)`;
+        gridEl.innerHTML = '';
+        
+        let matrix = [];
+        for(let i=0; i<config.r; i++) matrix.push(rawList.slice(i * config.c, (i + 1) * config.c));
+
+        let validRows = [], validCols = [];
+        for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i].some(v => v !== 0)) validRows.push(i); }
+        for (let j = 0; j < config.c; j++) {
+            let hasPeople = false;
+            for (let i = 0; i < config.r; i++) { if (matrix[i] && matrix[i][j] !== 0) { hasPeople = true; break; } }
+            if (hasPeople) validCols.push(j);
+        }
+
+        let px = -1, py = -1;
+        config.pattern.forEach((row, i) => { row.forEach((v, j) => { if(v === 2) { px = j; py = i; } }); });
+
+        let cx = -1, cy = -1;
+        if (activeNum !== null) {
+            for(let i=0; i<config.r; i++) {
+                let j = (matrix[i] || []).indexOf(activeNum);
+                if(j !== -1) { cx = j; cy = i; break; }
+            }
+        }
+
+        let highlights = new Set();
+        let standUpList = [];
+
+        if (cx !== -1 && px !== -1 && mode !== 'random') {
+            config.pattern.forEach((pRow, pi) => {
+                pRow.forEach((pV, pj) => {
+                    if (pV === 1) {
+                        let dy = pi - py, dx = pj - px;
+
+                        if (fillStrategy === 'none') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); }
+
+                        } else if (fillStrategy === 'shape') {
+                            let ty = (((cy + dy) % config.r) + config.r) % config.r;
+                            let tx = (((cx + dx) % config.c) + config.c) % config.c;
+                            let sy = getStep(dy), sx = getStep(dx);
+                            let count = 0, limit = config.r * config.c;
+                            
+                            while (count < limit) {
+                                if (!isAbsent(matrix[ty][tx])) {
+                                    highlights.add(`${ty}-${tx}`);
+                                    standUpList.push(matrix[ty][tx]);
+                                    break;
+                                }
+                                if (sy === 0 && sx === 0) break; 
+                                if (sx !== 0) tx = (((tx + sx) % config.c) + config.c) % config.c;
+                                else if (sy !== 0) ty = (((ty + sy) % config.r) + config.r) % config.r;
+                                count++;
+                            }
+
+                        } else if (fillStrategy === 'relative') {
+                            if (validRows.length > 0 && validCols.length > 0) {
+                                let currR_idx = validRows.indexOf(cy) === -1 ? 0 : validRows.indexOf(cy);
+                                let currC_idx = validCols.indexOf(cx) === -1 ? 0 : validCols.indexOf(cx);
+                                let targetR_idx = (((currR_idx + dy) % validRows.length) + validRows.length) % validRows.length;
+                                let targetC_idx = (((currC_idx + dx) % validCols.length) + validCols.length) % validCols.length;
+                                let ty = validRows[targetR_idx], tx = validCols[targetC_idx];
+                                let sy = getStep(dy), sx = getStep(dx);
+                                let count = 0, limit = validRows.length * validCols.length;
+                                while (count < limit) {
+                                    if (!isAbsent(matrix[ty][tx])) { highlights.add(`${ty}-${tx}`); standUpList.push(matrix[ty][tx]); break; }
+                                    targetR_idx = (((targetR_idx + sy) % validRows.length) + validRows.length) % validRows.length;
+                                    targetC_idx = (((targetC_idx + sx) % validCols.length) + validCols.length) % validCols.length;
+                                    ty = validRows[targetR_idx]; tx = validCols[targetC_idx];
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        for (let i = 0; i < config.r; i++) {
+            for (let j = 0; j < config.c; j++) {
+                const val = matrix[i] ? matrix[i][j] : 0;
+                const cell = document.createElement('div');
+                cell.className = `cell ${mode==='edit'?'edit-mode':''}`;
+                cell.innerText = (val === 0) ? "" : val;
+                if (isAbsent(val)) cell.classList.add('empty');
+                if (activeNum && !isAbsent(val) && mode !== 'random') {
+                    if (val === activeNum) cell.classList.add('center');
+                    else if (highlights.has(`${i}-${j}`)) cell.classList.add('highlight');
+                }
+                cell.onclick = () => handleCellClick(i, j, val);
+                gridEl.appendChild(cell);
+            }
+        }
+        
+        if (mode === 'select') {
+            document.getElementById('valSelected').innerText = activeNum ? activeNum : "--";
+            document.getElementById('valAround').innerText = standUpList.length ? standUpList.sort((a,b)=>a-b).join(', ') : (activeNum ? "無人" : "等待點選...");
+        }
+    }
+
+    initSystem();
+    initPatternGrid(); 
+</script>
+</body>
+</html>
